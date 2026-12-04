@@ -1,56 +1,82 @@
-# Welcome to your Expo app 👋
+# Parque & Fuerza — Calistenia Coach (Offline-First)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicación móvil nativa (**100% offline**) diseñada para recomposición corporal mediante calistenia lastrada y control nutricional inteligente. Construida con React Native, Expo Router y TypeScript bajo principios de psicología UX (*Smart Defaults*, *Goal Gradient* y aversión a la pérdida).
 
-## Get started
+---
 
-1. Install dependencies
+## Características Principales
 
+### 1. Planeador Inteligente de Entrenamiento
+* **Alternancia automática de hábitos:** Divide el trabajo en **Día A (Fuerza Lastrada)** para dominadas y fondos, y **Día B (Hábito Activo & Core)** para flexiones y abdomen, permitiendo mantener el hábito diario de ir al parque sin sobrecargar el sistema nervioso ni los tendones.
+* **Autorregulación por estado (*Readiness*):** Ajusta automáticamente el lastre sugerido del día según tu nivel de energía (100% Energía, Cansado `-2 kg`, Fatiga `-3 kg`) y define el margen de repeticiones en reserva (**RIR 1–3**).
+* **Algoritmo de Doble Progresión:** Evalúa tus series completadas en el rango óptimo (6–12 repeticiones) y calcula de forma automática cuándo subir `+2 kg` de lastre o cuándo desbloquear ejercicios avanzados (*Chin-ups*, *Muscle-ups*).
+* **Rutina dinámica:** Permite añadir o eliminar ejercicios directamente desde el teléfono sin necesidad de recompilar la aplicación.
+
+### 2. Tacómetro de Descanso
+* Cronómetro circular estilo tacómetro automotriz configurado en los tiempos óptimos respaldados por evidencia (**2:30 min** para compuestos lastrados y **1:30 min** para accesorios/core).
+* Calcula el tiempo transcurrido contra el reloj interno del sistema (`Date.now()`), permitiendo minimizar la app (por ejemplo, para cambiar de música) sin perder precisión.
+* Incluye arranque automático al registrar una serie, pausa y reinicio rápido.
+
+### 3. Control Nutricional por Pulsos (Meta: 110g/día)
+* Registro rápido de un toque adaptado a alimentos habituales (huevos, queso, carne/pollo, atún, café con leche).
+* **Cortes horarios inteligentes:** Evalúa tu ingesta acumulada según la hora del día (09:30 AM, 12:30 PM, 04:30 PM y 08:30 PM) para asegurar pulsos proteicos cada 3–4 horas.
+
+### 4. Habit Tracker (30 Días) y Alertas Adaptativas
+* **Cuadrículas estilo GitHub:** Visualización de los últimos 30 días tanto para asistencia al parque (Azul: sesión sobresaliente, Verde: sesión cumplida, Rojo 50%: día sin entrenar) como para cumplimiento de proteína (Rojo, Amarillo, Verde).
+* **Notificaciones locales (sin internet):** Aprende tu hora habitual de entrenamiento a partir de tu historial y programa avisos automáticos 15 minutos antes de salir, además de recordatorios si pasan más de 4 horas sin registrar proteína.
+* **Autoguardado continuo:** Toda la información persiste localmente en el dispositivo mediante `AsyncStorage`.
+
+---
+
+## Estructura del Proyecto
+
+```text
+src/
+├── app/
+│   └── index.tsx        # Interfaz principal, tacómetro, trackers y controles táctiles
+├── coachEngine.ts       # Lógica científica: doble progresión, RIR, cortes de proteína y horarios
+└── notifications.ts     # Programación de alarmas locales en Android (expo-notifications)
+```
+
+---
+
+## Desarrollo y Pruebas Rápidas
+
+1. **Instalar dependencias:**
    ```bash
    npm install
    ```
 
-2. Start the app
-
+2. **Iniciar servidor de desarrollo (Expo Go / Web):**
    ```bash
    npx expo start
    ```
+   Escanea el código QR desde la app **Expo Go** en tu celular (en la misma red Wi-Fi) para probar cambios en tiempo real.
 
-In the output, you'll find options to open the app in a
+---
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Compilación Local de APK (Android / Linux)
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+El proyecto está configurado para compilar de forma nativa en local evitando colas en la nube y apuntando exclusivamente a dispositivos móviles modernos (`arm64-v8a`) para reducir el tiempo de compilación a menos de 1 minuto.
 
-## Get a fresh project
+### Requisitos previos (una sola vez)
+* **Java JDK 17** (`jdk17-openjdk`)
+* **Android SDK** (`platform-tools`, `platforms;android-35`, `build-tools;35.0.0`)
+* Archivo `android/local.properties` apuntando a la ruta de tu SDK:
+  ```properties
+  sdk.dir=/opt/Proyectos/android-sdk
+  ```
 
-When you're ready, run:
+### Generar el `.apk` y dejarlo en la raíz
+Ejecuta desde la carpeta del proyecto:
 
 ```bash
-npm run reset-project
+npm run build:apk
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+*(Si prefieres ejecutar el comando directo sin el script de `package.json`)*:
+```bash
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a && cp app/build/outputs/apk/release/app-release.apk ../calistenia-coach.apk
+```
 
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+El instalador listo para pasar al celular quedará disponible directamente en la raíz como **`calistenia-coach.apk`**.
