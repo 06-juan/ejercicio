@@ -13,7 +13,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HabitGrid30Days } from '../components/HabitGrid30Days';
 import {
   getProteinCheckpointForTime,
-  PROTEIN_GOAL,
   QUICK_PROTEIN_ITEMS,
 } from '../constants/nutritionAndTraining';
 import { useFitness } from '../context/FitnessContext';
@@ -21,6 +20,9 @@ import { useFitness } from '../context/FitnessContext';
 export default function NutritionTabScreen() {
   const insets = useSafeAreaInsets();
   const {
+    bodyWeightKg,
+    proteinGoal,
+    updateBodyWeight,
     history,
     todayLog,
     addProtein,
@@ -29,7 +31,6 @@ export default function NutritionTabScreen() {
     syncAllNotifications,
   } = useFitness();
 
-  // Reloj en tiempo real actualizado cada 15 segundos
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 15000);
@@ -45,17 +46,17 @@ export default function NutritionTabScreen() {
     now.getMinutes()
   ).padStart(2, '0')}`;
 
-  const checkpoint = getProteinCheckpointForTime(now);
+  const checkpoint = getProteinCheckpointForTime(now, proteinGoal);
   const missingForNow = Math.max(
     0,
     Number((checkpoint.expectedGrams - todayLog.proteinGrams).toFixed(1))
   );
   const isBehind = missingForNow > 0;
-  const proteinPct = Math.min(100, (todayLog.proteinGrams / PROTEIN_GOAL) * 100);
+  const proteinPct = Math.min(100, (todayLog.proteinGrams / proteinGoal) * 100);
 
   const getBarColor = (grams: number) => {
-    if (grams >= PROTEIN_GOAL) return '#10B981';
-    if (grams >= PROTEIN_GOAL * 0.6) return '#EAB308';
+    if (grams >= proteinGoal) return '#10B981';
+    if (grams >= proteinGoal * 0.6) return '#EAB308';
     return '#EF4444';
   };
 
@@ -64,7 +65,7 @@ export default function NutritionTabScreen() {
       <ScrollView
         contentContainerStyle={[styles.scroll, { paddingTop: topSafePadding }]}
       >
-        {/* ENCABEZADO LIMPIO CON RELOJ EN VIVO */}
+        {/* ENCABEZADO CON RELOJ REAL */}
         <View style={styles.header}>
           <View>
             <Text style={styles.eyebrow}>CONTROL DIARIO · HORA ACTUAL</Text>
@@ -81,7 +82,7 @@ export default function NutritionTabScreen() {
             <Text style={styles.sectionTitle}>Proteína Acumulada</Text>
             <Text style={styles.tabularMetric}>
               {todayLog.proteinGrams}{' '}
-              <Text style={styles.metricDim}>/ {PROTEIN_GOAL}g</Text>
+              <Text style={styles.metricDim}>/ {proteinGoal}g</Text>
             </Text>
           </View>
 
@@ -108,7 +109,7 @@ export default function NutritionTabScreen() {
             />
           </View>
 
-          <Text style={styles.subTitle}>Ideas rápidas para sumar proteína:</Text>
+          <Text style={styles.subTitle}>Comidas rápidas disponibles todo el día:</Text>
           <View style={styles.chipWrap}>
             {QUICK_PROTEIN_ITEMS.map((item) => (
               <TouchableOpacity
@@ -130,21 +131,44 @@ export default function NutritionTabScreen() {
           </View>
         </View>
 
-        {/* HABIT TRACKER 30 DÍAS */}
-        <HabitGrid30Days history={history} />
-
-        {/* CONTROL DE INTENSIDAD DE NOTIFICACIONES (UBICADO ABAJO) */}
+        {/* PESO CORPORAL → META DE PROTEÍNA AUTOMÁTICA */}
         <View style={styles.card}>
           <View style={styles.rowBetween}>
             <View>
-              <Text style={styles.sectionTitle}>Frecuencia de Recordatorios</Text>
+              <Text style={styles.sectionTitle}>Peso Corporal Actual</Text>
               <Text style={styles.subLabel}>
-                {intensity === 'intense'
-                  ? 'Modo Intenso: 1 alerta cada hora (07:00 AM – 09:00 PM)'
-                  : 'Modo Moderado: 4 cortes clave al día'}
+                Ajusta automáticamente tu meta (1.75 g/kg = {proteinGoal}g)
               </Text>
             </View>
+            <View style={styles.weightStepper}>
+              <TouchableOpacity
+                style={styles.weightBtn}
+                onPress={() => updateBodyWeight(bodyWeightKg - 0.5)}
+              >
+                <Text style={styles.weightBtnText}>-</Text>
+              </TouchableOpacity>
+              <Text style={styles.weightValue}>{bodyWeightKg.toFixed(1)} kg</Text>
+              <TouchableOpacity
+                style={styles.weightBtn}
+                onPress={() => updateBodyWeight(bodyWeightKg + 0.5)}
+              >
+                <Text style={styles.weightBtnText}>+</Text>
+              </TouchableOpacity>
+            </View>
           </View>
+        </View>
+
+        {/* HABIT TRACKER 30 DÍAS */}
+        <HabitGrid30Days history={history} proteinGoal={proteinGoal} />
+
+        {/* CONTROL DE NOTIFICACIONES */}
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Alertas de Alimentación (8:00 AM – 8:30 PM)</Text>
+          <Text style={styles.subLabel}>
+            {intensity === 'intense'
+              ? 'Modo Intenso: escala hasta cada 10 min si llevas horas sin registrar.'
+              : 'Modo Moderado: 4 cortes clave dentro de tu horario despierto.'}
+          </Text>
 
           <View style={styles.segmentRow}>
             <TouchableOpacity
@@ -155,8 +179,8 @@ export default function NutritionTabScreen() {
               onPress={async () => {
                 await setIntensity('intense');
                 Alert.alert(
-                  'Modo Intenso Activado',
-                  'Recibirás notificaciones cada hora entre las 7:00 AM y las 9:00 PM.'
+                  'Modo Intenso Activo',
+                  'Alertas solo entre 8:00 AM y 8:30 PM, escalando hasta cada 10 min si olvidas comer.'
                 );
               }}
             >
@@ -166,7 +190,7 @@ export default function NutritionTabScreen() {
                   intensity === 'intense' && styles.segmentTextActive,
                 ]}
               >
-                Intenso (Cada 1h)
+                Intenso (Escala 10m)
               </Text>
             </TouchableOpacity>
 
@@ -178,8 +202,8 @@ export default function NutritionTabScreen() {
               onPress={async () => {
                 await setIntensity('moderate');
                 Alert.alert(
-                  'Modo Moderado Activado',
-                  'Notificaciones ajustadas a 4 cortes principales del día.'
+                  'Modo Moderado Activo',
+                  '4 recordatorios espaciados entre 8:30 AM y 8:00 PM.'
                 );
               }}
             >
@@ -189,7 +213,7 @@ export default function NutritionTabScreen() {
                   intensity === 'moderate' && styles.segmentTextActive,
                 ]}
               >
-                Moderado (Cada 4h)
+                Moderado (4 al día)
               </Text>
             </TouchableOpacity>
           </View>
@@ -201,8 +225,8 @@ export default function NutritionTabScreen() {
               Alert.alert(
                 ok ? 'Alarmas Sincronizadas' : 'Permiso requerido',
                 ok
-                  ? 'Notificaciones horarias y alarma de parque activas.'
-                  : 'Activa los permisos de notificación en los ajustes de Android.'
+                  ? 'Notificaciones de comida (8:00 AM – 8:30 PM) y pantalla de bloqueo listas.'
+                  : 'Activa notificaciones y alarmas exactas en los ajustes de Android.'
               );
             }}
           >
@@ -280,6 +304,25 @@ const styles = StyleSheet.create({
   chipText: { color: '#E4E4E7', fontSize: 12, fontWeight: '500' },
   chipReset: { borderColor: 'transparent', backgroundColor: 'transparent' },
   chipResetText: { color: '#71717A', fontSize: 12 },
+
+  weightStepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  weightBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 7,
+    backgroundColor: '#27272A',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  weightBtnText: { color: '#FAFAFA', fontSize: 16, fontWeight: '700' },
+  weightValue: {
+    color: '#FAFAFA',
+    fontSize: 14,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    minWidth: 56,
+    textAlign: 'center',
+  },
 
   segmentRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
   segmentBtn: {

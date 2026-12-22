@@ -12,13 +12,15 @@ export function TachometerTimer() {
     isRunning,
     justFinishedRest,
     assistantMessage,
+    activeExerciseName,
+    activeSetNumber,
+    activeTotalSets,
     clearAssistantMessage,
     startRestFromButton,
     togglePauseResume,
     resetTimer,
   } = useFitness();
 
-  // Vaciado de izquierda a derecha: las marcas de la izquierda se apagan primero
   const progressRatio = timerDuration > 0 ? remainingSeconds / timerDuration : 0;
   const activeTicks = Math.round(progressRatio * TACHOMETER_TICKS);
   const elapsedTicks = TACHOMETER_TICKS - activeTicks;
@@ -34,7 +36,6 @@ export function TachometerTimer() {
 
   return (
     <View style={styles.card}>
-      {/* Banner temporal del asistente IA tras completar serie */}
       {assistantMessage && (
         <TouchableOpacity
           activeOpacity={0.85}
@@ -49,7 +50,10 @@ export function TachometerTimer() {
         </TouchableOpacity>
       )}
 
-      {/* Esfera del tacómetro */}
+      <Text style={styles.nextTargetPill} numberOfLines={1}>
+        En curso: {activeExerciseName} · Serie {activeSetNumber}/{activeTotalSets}
+      </Text>
+
       <View style={styles.gaugeWrapper}>
         {Array.from({ length: TACHOMETER_TICKS }).map((_, idx) => {
           const angleDeg = -135 + (idx / (TACHOMETER_TICKS - 1)) * 270;
@@ -98,7 +102,6 @@ export function TachometerTimer() {
         </View>
       </View>
 
-      {/* Controles inteligentes */}
       <View style={styles.controlsRow}>
         {isFreshReady ? (
           <TouchableOpacity
@@ -148,7 +151,7 @@ const styles = StyleSheet.create({
     borderLeftColor: '#3B82F6',
     borderRadius: 8,
     padding: 12,
-    marginBottom: 16,
+    marginBottom: 12,
   },
   aiHeader: {
     flexDirection: 'row',
@@ -163,7 +166,12 @@ const styles = StyleSheet.create({
   },
   aiDismiss: { color: '#71717A', fontSize: 10 },
   aiText: { color: '#E4E4E7', fontSize: 13, lineHeight: 18 },
-
+  nextTargetPill: {
+    color: '#A1A1AA',
+    fontSize: 11,
+    fontWeight: '600',
+    marginBottom: 10,
+  },
   gaugeWrapper: {
     width: 214,
     height: 214,

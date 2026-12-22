@@ -1,21 +1,47 @@
 import { ExerciseState, ProteinCheckpoint, ProteinItem } from '../types/fitness';
 
-export const PROTEIN_GOAL = 110; // ~1.72 g/kg para 64 kg (rango óptimo ISSN: 1.6-2.2 g/kg)
+export const DEFAULT_WEIGHT_KG = 66.6;
+
+/**
+ * 1.75 g/kg cae en el centro del rango científico óptimo (1.6 - 2.2 g/kg).
+ * Para 66.6 kg => 117 g/día.
+ */
+export function calculateProteinGoal(weightKg: number): number {
+  const safeWeight = Math.max(40, Math.min(150, weightKg));
+  return Math.round(safeWeight * 1.75);
+}
 
 export const QUICK_PROTEIN_ITEMS: ProteinItem[] = [
-  { id: 'huevos2', label: '2 Huevos', grams: 12, category: 'desayuno' },
-  { id: 'huevos3', label: '3 Huevos', grams: 18, category: 'desayuno' },
-  { id: 'queso', label: 'Tajada Queso', grams: 4.5, category: 'desayuno' },
-  { id: 'yogur', label: 'Yogur Griego / Leche', grams: 10, category: 'desayuno' },
-  { id: 'cafe_leche', label: 'V60 + Leche', grams: 6, category: 'desayuno' },
-  { id: 'pollo100', label: 'Pollo / Carne 100g', grams: 22, category: 'comida' },
-  { id: 'pollo150', label: 'Pollo / Carne 150g', grams: 35, category: 'comida' },
-  { id: 'pollo200', label: 'Pollo / Carne 200g', grams: 45, category: 'comida' },
-  { id: 'atun', label: 'Lata de Atún', grams: 22, category: 'comida' },
-  { id: 'pescado', label: 'Filete Pescado / Sardinas', grams: 20, category: 'comida' },
-  { id: 'legumbres', label: 'Frijoles / Lentejas (1 taza)', grams: 9, category: 'comida' },
-  { id: 'batido', label: 'Scoop Proteína / Avena Pro', grams: 24, category: 'snack' },
+  { id: 'huevo1', label: '1 Huevo', grams: 6 },
+  { id: 'queso_tajada', label: 'Tajada Queso', grams: 4.5 },
+  { id: 'cuajada', label: 'Cuajada / Campesino 50g', grams: 8 },
+  { id: 'leche_kumis', label: 'Vaso Leche / Kumis', grams: 7.5 },
+  { id: 'yogur_griego', label: 'Yogur Griego', grams: 10 },
+  { id: 'cafe_leche', label: 'V60 + Leche', grams: 6 },
+  { id: 'jamon_pavo', label: '2 Lonjas Jamón Pollo/Pavo', grams: 8 },
+  { id: 'mani_almendras', label: 'Puñado Maní / Almendras', grams: 6.5 },
+  { id: 'frijoles', label: 'Frijoles / Lentejas (1 taza)', grams: 9 },
+  { id: 'sardinas', label: 'Lata Sardinas / Pescado', grams: 20 },
+  { id: 'atun', label: 'Lata de Atún', grams: 22 },
+  { id: 'pollo100', label: 'Pollo / Carne 100g', grams: 22 },
+  { id: 'pollo150', label: 'Pollo / Carne 150g', grams: 35 },
+  { id: 'batido', label: 'Scoop Proteína / Avena Pro', grams: 24 },
 ];
+
+export const BODYWEIGHT_LADDERS: Record<string, string[]> = {
+  flexiones: [
+    'Flexiones Controladas (Tempo 3s)',
+    'Flexiones Pies Elevados (Declinadas)',
+    'Flexiones Diamante Controladas',
+    'Flexiones Arqueras / Pseudo-Planche',
+  ],
+  silla_romana: [
+    'Silla Romana (Rodillas al Pecho)',
+    'Silla Romana (Piernas Rectas en L)',
+    'Elevaciones Colgado en Barra',
+    'Toes-to-Bar Controlado',
+  ],
+};
 
 export const INITIAL_EXERCISES: ExerciseState[] = [
   {
@@ -27,6 +53,7 @@ export const INITIAL_EXERCISES: ExerciseState[] = [
     minReps: 6,
     maxReps: 12,
     targetRepsToday: 8,
+    targetSets: 3,
     weeklySets: 0,
   },
   {
@@ -38,45 +65,53 @@ export const INITIAL_EXERCISES: ExerciseState[] = [
     minReps: 6,
     maxReps: 12,
     targetRepsToday: 8,
+    targetSets: 3,
     weeklySets: 0,
   },
   {
     id: 'flexiones',
-    name: 'Flexiones Controladas (Tempo 3s)',
-    dayType: 'B_HABIT_CORE',
-    weighted: false,
-    baseWeightKg: 0,
-    minReps: 10,
-    maxReps: 15,
-    targetRepsToday: 12,
-    weeklySets: 0,
-  },
-  {
-    id: 'silla_romana',
-    name: 'Silla Romana (Abdomen)',
+    name: BODYWEIGHT_LADDERS.flexiones[0],
     dayType: 'B_HABIT_CORE',
     weighted: false,
     baseWeightKg: 0,
     minReps: 8,
-    maxReps: 12,
+    maxReps: 15,
+    targetRepsToday: 12,
+    targetSets: 3,
+    variantLevel: 0,
+    weeklySets: 0,
+  },
+  {
+    id: 'silla_romana',
+    name: BODYWEIGHT_LADDERS.silla_romana[0],
+    dayType: 'B_HABIT_CORE',
+    weighted: false,
+    baseWeightKg: 0,
+    minReps: 8,
+    maxReps: 15,
     targetRepsToday: 10,
+    targetSets: 3,
+    variantLevel: 0,
     weeklySets: 0,
   },
 ];
 
 /**
- * Calcula la meta acumulada esperada exactamente según la hora actual del día.
+ * Calcula la meta proporcional esperada entre 8:00 AM y 8:30 PM según el peso actual.
  */
-export function getProteinCheckpointForTime(now: Date): ProteinCheckpoint {
-  const h = now.getHours();
-  if (h < 8) return { hourLabel: '08:00 AM', expectedGrams: 0 };
-  if (h < 10) return { hourLabel: '09:30 AM', expectedGrams: 20 };
-  if (h < 12) return { hourLabel: '11:30 AM', expectedGrams: 35 };
-  if (h < 14) return { hourLabel: '01:30 PM', expectedGrams: 55 };
-  if (h < 16) return { hourLabel: '03:30 PM', expectedGrams: 70 };
-  if (h < 18) return { hourLabel: '05:30 PM', expectedGrams: 85 };
-  if (h < 20) return { hourLabel: '07:30 PM', expectedGrams: 100 };
-  return { hourLabel: '09:00 PM', expectedGrams: 110 };
+export function getProteinCheckpointForTime(
+  now: Date,
+  proteinGoal: number
+): ProteinCheckpoint {
+  const mins = now.getHours() * 60 + now.getMinutes();
+  if (mins < 8 * 60) return { hourLabel: '08:00 AM', expectedGrams: 0 };
+  if (mins < 10 * 60) return { hourLabel: '09:30 AM', expectedGrams: Math.round(proteinGoal * 0.18) };
+  if (mins < 12 * 60) return { hourLabel: '11:30 AM', expectedGrams: Math.round(proteinGoal * 0.32) };
+  if (mins < 14 * 60) return { hourLabel: '01:30 PM', expectedGrams: Math.round(proteinGoal * 0.5) };
+  if (mins < 16 * 60) return { hourLabel: '03:30 PM', expectedGrams: Math.round(proteinGoal * 0.65) };
+  if (mins < 18 * 60) return { hourLabel: '05:30 PM', expectedGrams: Math.round(proteinGoal * 0.8) };
+  if (mins < 20 * 60 + 30) return { hourLabel: '07:30 PM', expectedGrams: Math.round(proteinGoal * 0.92) };
+  return { hourLabel: '08:30 PM', expectedGrams: proteinGoal };
 }
 
 export const AI_REST_MESSAGES: string[] = [
@@ -112,7 +147,7 @@ export function buildRandomAssistantMessage(params: {
 }): string {
   const template =
     AI_REST_MESSAGES[Math.floor(Math.random() * AI_REST_MESSAGES.length)];
-  const setLabels = ['primera serie', 'segunda serie', 'tercera serie'];
+  const setLabels = ['primera serie', 'segunda serie', 'tercera serie', 'cuarta serie'];
   const restFormatted = `${Math.floor(params.restSeconds / 60)}:${String(
     params.restSeconds % 60
   ).padStart(2, '0')}`;

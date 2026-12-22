@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SessionSummaryModal } from '../components/SessionSummaryModal';
 import { TachometerTimer } from '../components/TachometerTimer';
 import { useFitness } from '../context/FitnessContext';
 import {
@@ -27,9 +28,12 @@ export default function WorkoutTabScreen() {
     exercises,
     todayLog,
     adjustSetReps,
+    toggleSetCompleted,
     addCustomExercise,
     acceptSmartSuggestion,
     completeSession,
+    sessionSummary,
+    closeSessionSummary,
   } = useFitness();
 
   const [showAddForm, setShowAddForm] = useState(false);
@@ -69,103 +73,37 @@ export default function WorkoutTabScreen() {
           <Text style={styles.title}>Sesión de Entrenamiento</Text>
         </View>
 
-        {/* TACÓMETRO CIRCULAR CON ASISTENTE IA */}
+        {/* 1. TACÓMETRO CIRCULAR */}
         <TachometerTimer />
 
-        {/* PLANEADOR DE RUTINA */}
+        {/* 2. SERIES Y EJERCICIOS PRIMERO */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Planeador del Día</Text>
-
-          <View style={styles.segmentRow}>
-            <TouchableOpacity
-              style={[
-                styles.segmentBtn,
-                activeDayType === 'A_STRENGTH' && styles.segmentActive,
-              ]}
-              onPress={() => switchDayType('A_STRENGTH')}
-            >
-              <Text
-                style={[
-                  styles.segmentText,
-                  activeDayType === 'A_STRENGTH' && styles.segmentTextActive,
-                ]}
-              >
-                Día A: Fuerza Lastrada
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.segmentBtn,
-                activeDayType === 'B_HABIT_CORE' && styles.segmentActive,
-              ]}
-              onPress={() => switchDayType('B_HABIT_CORE')}
-            >
-              <Text
-                style={[
-                  styles.segmentText,
-                  activeDayType === 'B_HABIT_CORE' && styles.segmentTextActive,
-                ]}
-              >
-                Día B: Hábito & Core
-              </Text>
-            </TouchableOpacity>
+          <View style={styles.rowBetween}>
+            <Text style={styles.sectionTitle}>
+              {activeDayType === 'A_STRENGTH'
+                ? 'Series · Día A (Fuerza)'
+                : 'Series · Día B (Hábito & Core)'}
+            </Text>
+            <Text style={styles.doneHint}>Verde = Hecha</Text>
           </View>
 
-          <View style={styles.segmentRow}>
-            {(
-              [
-                { id: 'optimal', label: '100% Energía' },
-                { id: 'tired', label: 'Cansado (-2kg)' },
-                { id: 'exhausted', label: 'Fatiga (-3kg)' },
-              ] as const
-            ).map((opt) => (
-              <TouchableOpacity
-                key={opt.id}
-                style={[
-                  styles.readinessPill,
-                  readiness === opt.id && styles.readinessPillActive,
-                ]}
-                onPress={() => setReadiness(opt.id)}
-              >
-                <Text
-                  style={[
-                    styles.readinessText,
-                    readiness === opt.id && styles.readinessTextActive,
-                  ]}
-                >
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {smartSuggestion && (
-            <View style={styles.suggestionBox}>
-              <Text style={styles.suggestionTitle}>
-                Progresión desbloqueada: {smartSuggestion.name}
-              </Text>
-              <Text style={styles.suggestionSub}>
-                Tu fuerza en dominadas ya soporta reincorporar este movimiento.
-              </Text>
-              <TouchableOpacity
-                style={styles.suggestionBtn}
-                onPress={() => acceptSmartSuggestion(smartSuggestion)}
-              >
-                <Text style={styles.suggestionBtnText}>Añadir a mi rutina</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {visibleExercises.map((ex) => {
+          {visibleExercises.map((ex, exIndex) => {
             const rec = getTodayRecommendation(ex, readiness);
-            const currentSets = todayLog.repsLog?.[ex.id] || [
-              ex.targetRepsToday,
-              ex.targetRepsToday,
-              ex.targetRepsToday,
-            ];
+            const setsCount = ex.targetSets || 3;
+            const currentSets = Array.from(
+              { length: setsCount },
+              (_, i) => todayLog.repsLog?.[ex.id]?.[i] ?? ex.targetRepsToday
+            );
+            const completedFlags = Array.from(
+              { length: setsCount },
+              (_, i) => Boolean(todayLog.completedSets?.[ex.id]?.[i])
+            );
 
             return (
-              <View key={ex.id} style={styles.exerciseBlock}>
+              <View
+                key={ex.id}
+                style={[styles.exerciseBlock, exIndex === 0 && styles.exerciseBlockFirst]}
+              >
                 <View style={styles.rowBetween}>
                   <Text style={styles.exerciseName}>{ex.name}</Text>
                   <Text style={styles.exerciseTag}>
@@ -175,26 +113,56 @@ export default function WorkoutTabScreen() {
                 <Text style={styles.exerciseNote}>{rec.note}</Text>
 
                 <View style={styles.setsContainer}>
-                  {[0, 1, 2].map((idx) => (
-                    <View key={idx} style={styles.setBox}>
-                      <Text style={styles.setLabel}>SERIE {idx + 1}</Text>
-                      <Text style={styles.setValue}>{currentSets[idx]}</Text>
-                      <View style={styles.stepperRow}>
+                  {Array.from({ length: setsCount }).map((_, idx) => {
+                    const isDone = completedFlags[idx];
+                    return (
+                      <View
+                        key={idx}
+                        style={[
+                          styles.setBox,
+                          setsCount === 4 && styles.setBoxFour,
+                          isDone && styles.setBoxDone,
+                        ]}
+                      >
                         <TouchableOpacity
-                          style={styles.stepBtn}
-                          onPress={() => adjustSetReps(ex, idx, -1)}
+                          onPress={() => toggleSetCompleted(ex, idx)}
+                          style={styles.setHeaderTouch}
                         >
-                          <Text style={styles.stepBtnText}>-</Text>
+                          <Text
+                            style={[
+                              styles.setLabel,
+                              isDone && styles.setLabelDone,
+                            ]}
+                          >
+                            {isDone ? `✓ S${idx + 1}` : `SERIE ${idx + 1}`}
+                          </Text>
+                          <Text
+                            style={[
+                              styles.setValue,
+                              isDone && styles.setValueDone,
+                            ]}
+                          >
+                            {currentSets[idx]}
+                          </Text>
                         </TouchableOpacity>
-                        <TouchableOpacity
-                          style={styles.stepBtn}
-                          onPress={() => adjustSetReps(ex, idx, 1)}
-                        >
-                          <Text style={styles.stepBtnText}>+</Text>
-                        </TouchableOpacity>
+
+                        <View style={styles.stepperRow}>
+                          <TouchableOpacity
+                            style={[styles.stepBtn, isDone && styles.stepBtnDone]}
+                            onPress={() => adjustSetReps(ex, idx, -1)}
+                          >
+                            <Text style={styles.stepBtnText}>-</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={[styles.stepBtn, isDone && styles.stepBtnDone]}
+                            onPress={() => adjustSetReps(ex, idx, 1)}
+                          >
+                            <Text style={styles.stepBtnText}>+</Text>
+                          </TouchableOpacity>
+                        </View>
                       </View>
-                    </View>
-                  ))}
+                    );
+                  })}
                 </View>
               </View>
             );
@@ -282,7 +250,98 @@ export default function WorkoutTabScreen() {
             <Text style={styles.primaryCtaText}>Finalizar Sesión de Hoy</Text>
           </TouchableOpacity>
         </View>
+
+        {/* 3. PLANEADOR DEL DÍA DEBAJO DE LAS SERIES */}
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Planeador del Día</Text>
+
+          <View style={styles.segmentRow}>
+            <TouchableOpacity
+              style={[
+                styles.segmentBtn,
+                activeDayType === 'A_STRENGTH' && styles.segmentActive,
+              ]}
+              onPress={() => switchDayType('A_STRENGTH')}
+            >
+              <Text
+                style={[
+                  styles.segmentText,
+                  activeDayType === 'A_STRENGTH' && styles.segmentTextActive,
+                ]}
+              >
+                Día A: Fuerza Lastrada
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.segmentBtn,
+                activeDayType === 'B_HABIT_CORE' && styles.segmentActive,
+              ]}
+              onPress={() => switchDayType('B_HABIT_CORE')}
+            >
+              <Text
+                style={[
+                  styles.segmentText,
+                  activeDayType === 'B_HABIT_CORE' && styles.segmentTextActive,
+                ]}
+              >
+                Día B: Hábito & Core
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.segmentRow}>
+            {(
+              [
+                { id: 'optimal', label: '100% Energía' },
+                { id: 'tired', label: 'Cansado (-2kg)' },
+                { id: 'exhausted', label: 'Fatiga (-3kg)' },
+              ] as const
+            ).map((opt) => (
+              <TouchableOpacity
+                key={opt.id}
+                style={[
+                  styles.readinessPill,
+                  readiness === opt.id && styles.readinessPillActive,
+                ]}
+                onPress={() => setReadiness(opt.id)}
+              >
+                <Text
+                  style={[
+                    styles.readinessText,
+                    readiness === opt.id && styles.readinessTextActive,
+                  ]}
+                >
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {smartSuggestion && (
+            <View style={styles.suggestionBox}>
+              <Text style={styles.suggestionTitle}>
+                Progresión desbloqueada: {smartSuggestion.name}
+              </Text>
+              <Text style={styles.suggestionSub}>
+                Tu fuerza en dominadas ya soporta reincorporar este movimiento.
+              </Text>
+              <TouchableOpacity
+                style={styles.suggestionBtn}
+                onPress={() => acceptSmartSuggestion(smartSuggestion)}
+              >
+                <Text style={styles.suggestionBtnText}>Añadir a mi rutina</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
       </ScrollView>
+
+      {/* MODAL DE RESULTADOS + MAÑANA + CHISPITAS */}
+      <SessionSummaryModal
+        summary={sessionSummary}
+        onClose={closeSessionSummary}
+      />
     </View>
   );
 }
@@ -304,6 +363,7 @@ const styles = StyleSheet.create({
   },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionTitle: { color: '#FAFAFA', fontSize: 15, fontWeight: '700' },
+  doneHint: { color: '#10B981', fontSize: 11, fontWeight: '600' },
 
   segmentRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
   segmentBtn: {
@@ -357,13 +417,19 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     marginTop: 14,
   },
-  exerciseName: { color: '#FAFAFA', fontSize: 15, fontWeight: '700' },
+  exerciseBlockFirst: {
+    borderTopWidth: 0,
+    paddingTop: 4,
+    marginTop: 10,
+  },
+  exerciseName: { color: '#FAFAFA', fontSize: 15, fontWeight: '700', flex: 1, marginRight: 8 },
   exerciseTag: { color: '#10B981', fontSize: 12, fontWeight: '600' },
   exerciseNote: { color: '#71717A', fontSize: 11, marginTop: 2, marginBottom: 10 },
 
-  setsContainer: { flexDirection: 'row', gap: 8 },
+  setsContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   setBox: {
     flex: 1,
+    minWidth: '28%',
     backgroundColor: '#18181B',
     borderWidth: 1,
     borderColor: '#27272A',
@@ -371,7 +437,16 @@ const styles = StyleSheet.create({
     padding: 10,
     alignItems: 'center',
   },
+  setBoxFour: {
+    minWidth: '45%',
+  },
+  setBoxDone: {
+    backgroundColor: '#052E16',
+    borderColor: '#10B981',
+  },
+  setHeaderTouch: { alignItems: 'center', width: '100%' },
   setLabel: { color: '#71717A', fontSize: 9, fontWeight: '700' },
+  setLabelDone: { color: '#34D399' },
   setValue: {
     color: '#FAFAFA',
     fontSize: 22,
@@ -379,6 +454,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     marginVertical: 4,
   },
+  setValueDone: { color: '#ECFDF5' },
   stepperRow: { flexDirection: 'row', gap: 8, width: '100%' },
   stepBtn: {
     flex: 1,
@@ -386,6 +462,9 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 6,
     alignItems: 'center',
+  },
+  stepBtnDone: {
+    backgroundColor: '#065F46',
   },
   stepBtnText: { color: '#FAFAFA', fontSize: 16, fontWeight: '700' },
 

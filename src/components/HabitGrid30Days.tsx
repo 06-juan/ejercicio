@@ -1,14 +1,14 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { PROTEIN_GOAL } from '../constants/nutritionAndTraining';
 import { DayLog, WorkoutQuality } from '../types/fitness';
 import { getDateKey } from '../utils/progressionEngine';
 
 interface Props {
   history: Record<string, DayLog>;
+  proteinGoal: number;
 }
 
-export function HabitGrid30Days({ history }: Props) {
+export function HabitGrid30Days({ history, proteinGoal }: Props) {
   const last30Days = Array.from({ length: 30 }, (_, i) => {
     const offset = -(29 - i);
     const key = getDateKey(offset);
@@ -27,8 +27,8 @@ export function HabitGrid30Days({ history }: Props) {
 
   const getProteinColor = (grams?: number) => {
     if (!grams || grams <= 0) return '#27272A';
-    if (grams >= PROTEIN_GOAL) return '#10B981';
-    if (grams >= PROTEIN_GOAL * 0.6) return '#EAB308';
+    if (grams >= proteinGoal) return '#10B981';
+    if (grams >= proteinGoal * 0.6) return '#EAB308';
     return 'rgba(239, 68, 68, 0.65)';
   };
 
@@ -53,7 +53,7 @@ export function HabitGrid30Days({ history }: Props) {
       </View>
 
       <View style={[styles.rowBetween, { marginTop: 14 }]}>
-        <Text style={styles.subLabel}>Proteína diaria (Meta {PROTEIN_GOAL}g)</Text>
+        <Text style={styles.subLabel}>Proteína diaria (Meta {proteinGoal}g)</Text>
         <Text style={styles.subLabel}>Rojo / Amarillo / Verde</Text>
       </View>
       <View style={styles.grid}>
